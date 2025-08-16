@@ -35,13 +35,18 @@ def lookup(topic: str, llm: ChatOllama) -> str:
     agent = create_react_agent(llm=llm, tools=tools_for_agent, prompt=react_prompt)
 
     # Agent executor
-    agent_executor = AgentExecutor(agent=agent, tools=tools_for_agent, verbose=True)
+    agent_executor = AgentExecutor(agent=agent, tools=tools_for_agent, verbose=True, handle_parsing_errors=True)
 
     # Format prompt string
     input_prompt = prompt.format_prompt(topic_to_search=topic).to_string()
 
     # Invoke the agent
-    result = agent_executor.invoke(input={"input": input_prompt})
+    try:
+        result = agent_executor.invoke(input={"input": input_prompt})
+    except Exception as e:
+        print("Agent execution failed:", e)
+        # Optionally fallback to plain LLM call
+        return llm.invoke(input_prompt).content
 
     output = result.get("output", "")
     print("Search result is ->", output)
